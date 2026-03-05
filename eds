@@ -1,0 +1,251 @@
+-- CHANGE THIS VALUE MANUALLY
+local STAMINA_VALUE = 235
+local UI_TITLE = "Triple chicken nuggets with extra sauce very good trust"
+
+-- Load Kavo UI
+local Library = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"
+))()
+
+local Window = Library.CreateLib(UI_TITLE, "DarkTheme")
+local Tab = Window:NewTab("Main")
+local Section = Tab:NewSection("LocalPlayer")
+
+-- Services
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+local UIS = game:GetService("UserInputService")
+
+-- State
+local autoSet = false
+
+-- Find player model
+local function getPlayerModel(teamName)
+    local teams = workspace
+        :WaitForChild("GameAssets")
+        :WaitForChild("Teams")
+
+    local teamFolder = teams:FindFirstChild(teamName)
+    if not teamFolder then return nil end
+
+    return teamFolder:FindFirstChild(LocalPlayer.Name)
+end
+
+-- Persistent stamina loop (0.11s)
+task.spawn(function()
+    while true do
+        if autoSet then
+            for _, team in ipairs({ "Survivor", "Killer" }) do
+                local model = getPlayerModel(team)
+                if model then
+                    local current = model:GetAttribute("MaxStamina")
+                    if current ~= STAMINA_VALUE then
+                        model:SetAttribute("MaxStamina", STAMINA_VALUE)
+                    end
+                end
+            end
+        end
+        task.wait()
+    end
+end)
+
+-- Kavo toggle
+Section:NewToggle("auto set stamina", "Locks MaxStamina", function(state)
+    autoSet = state
+end)
+
+-- FullBright (Kavo UI version)
+
+local Lighting = game:GetService("Lighting")
+local fullbright = false
+local savedLighting = {}
+local lightConn
+
+local function saveLighting()
+    savedLighting = {
+        Brightness = Lighting.Brightness,
+        ClockTime = Lighting.ClockTime,
+        Ambient = Lighting.Ambient,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        GlobalShadows = Lighting.GlobalShadows
+    }
+end
+
+local function applyFullbright()
+    Lighting.Brightness = 2
+    Lighting.ClockTime = 14
+    Lighting.Ambient = Color3.new(1, 1, 1)
+    Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+    Lighting.GlobalShadows = false
+end
+
+local function restoreLighting()
+    for prop, value in pairs(savedLighting) do
+        Lighting[prop] = value
+    end
+end
+
+Section:NewToggle("FullBright", "Forces bright lighting", function(state)
+    fullbright = state
+
+    if fullbright then
+        saveLighting()
+        applyFullbright()
+
+        if lightConn then
+            lightConn:Disconnect()
+        end
+
+        lightConn = Lighting.Changed:Connect(function()
+            if fullbright then
+                applyFullbright()
+            end
+        end)
+    else
+        if lightConn then
+            lightConn:Disconnect()
+            lightConn = nil
+        end
+        restoreLighting()
+    end
+end)
+
+-- Toggle: Custom ChaseTheme (under FullBright)
+Section:NewToggle("Custom ChaseTheme", "Changes all Killer ChaseTheme sounds", function(state)
+    local toggleEnabled = state
+
+    task.spawn(function()
+        while toggleEnabled do
+            local killerFolder = workspace:WaitForChild("GameAssets")
+                                        :WaitForChild("Teams")
+                                        :WaitForChild("Killer")
+            
+            for _, killerModel in ipairs(killerFolder:GetChildren()) do
+                if killerModel:IsA("Model") then
+                    local animationsFolder = killerModel:FindFirstChild("Animations")
+                    if animationsFolder then
+                        local chaseTheme = animationsFolder:FindFirstChild("ChaseTheme")
+                        if chaseTheme and chaseTheme:IsA("Sound") then
+                            chaseTheme.SoundId = "rbxasset://{3b8ce440-18c3-11ea-9eca-806e6f6e6963}/DeathstarThemeV3.mp3"
+                        end
+                    end
+                end
+            end
+
+            task.wait(0.5) -- loop interval
+        end
+    end)
+end)
+
+-------------------------------------------------
+-- SPEED SECTION
+-------------------------------------------------
+
+local SpeedSection = Tab:NewSection("Speed")
+
+-- Defaults
+local walkSpeedValue = 12
+local sprintSpeedValue = 28
+
+-- WalkSpeed textbox
+SpeedSection:NewTextBox("Walkspeed", "Default: 12", function(txt)
+    local num = tonumber(txt)
+    if num then
+        walkSpeedValue = num
+    end
+end)
+
+-- SprintSpeed textbox
+SpeedSection:NewTextBox("Sprint Speed", "Default: 28", function(txt)
+    local num = tonumber(txt)
+    if num then
+        sprintSpeedValue = num
+    end
+end)
+
+-- Apply Speed button
+SpeedSection:NewButton("Apply Speed", "Applies Walk & Sprint Speed", function()
+    for _, team in ipairs({ "Survivor", "Killer" }) do
+        local model = getPlayerModel(team)
+        if model then
+            -- WalkSpeed attribute
+            if model:GetAttribute("WalkSpeed") ~= walkSpeedValue then
+                model:SetAttribute("WalkSpeed", walkSpeedValue)
+            end
+
+            -- SprintSpeed attribute
+            if model:GetAttribute("SprintSpeed") ~= sprintSpeedValue then
+                model:SetAttribute("SprintSpeed", sprintSpeedValue)
+            end
+        end
+    end
+end)
+
+-------------------------------------------------
+-- UI VISIBILITY TOGGLE (DRAGGABLE)
+-------------------------------------------------
+
+local ToggleGui = Instance.new("ScreenGui")
+ToggleGui.IgnoreGuiInset = true
+ToggleGui.Parent = CoreGui
+
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 220, 0, 36)
+ToggleButton.Position = UDim2.new(0, 20, 0.5, -18)
+ToggleButton.Text = "Toggle Kavo UI"
+ToggleButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Parent = ToggleGui
+
+-- Toggle UI visibility
+local function toggleKavoUI()
+    for _, gui in ipairs(CoreGui:GetChildren()) do
+        if gui:IsA("ScreenGui") and gui.Name:match("^%d+$") then
+            local main = gui:FindFirstChild("Main")
+            local header = main and main:FindFirstChild("MainHeader")
+            local title = header and header:FindFirstChild("title")
+
+            if title and title.Text == UI_TITLE then
+                gui.Enabled = not gui.Enabled
+            end
+        end
+    end
+end
+
+ToggleButton.MouseButton1Click:Connect(toggleKavoUI)
+
+-------------------------------------------------
+-- Drag logic
+-------------------------------------------------
+
+local dragging = false
+local dragStart
+local startPos
+
+ToggleButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = ToggleButton.Position
+    end
+end)
+
+ToggleButton.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        ToggleButton.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
