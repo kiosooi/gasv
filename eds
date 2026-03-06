@@ -138,6 +138,76 @@ Section:NewToggle("Custom ChaseTheme", "Changes all Killer ChaseTheme sounds", f
     end)
 end)
 
+local running = false
+local screenGui
+local bottomText
+
+Section:NewToggle("next game mode ui", "Toggle the gamemode display", function(state)
+
+	if state then
+		running = true
+
+		local player = game.Players.LocalPlayer
+		local playerGui = player:WaitForChild("PlayerGui")
+
+		-- ScreenGui
+		screenGui = Instance.new("ScreenGui")
+		screenGui.Name = "NextGamemodeGui"
+		screenGui.Parent = playerGui
+
+		-- Frame
+		local frame = Instance.new("Frame")
+		frame.Parent = screenGui
+		frame.Size = UDim2.new(0,220,0,65)
+		frame.Position = UDim2.new(0,2,0.454706937,314)
+		frame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+		frame.BorderColor3 = Color3.fromRGB(255,255,255)
+		frame.BorderSizePixel = 2
+
+		local topText = Instance.new("TextLabel")
+		topText.Parent = frame
+		topText.Size = UDim2.new(1,0,0.45,0)
+		topText.Position = UDim2.new(0,0,0,4)
+		topText.BackgroundTransparency = 1
+		topText.Text = "Next Gamemode:"
+		topText.TextColor3 = Color3.fromRGB(255,255,255)
+		topText.Font = Enum.Font.SourceSans
+		topText.TextSize = 16
+		topText.TextXAlignment = Enum.TextXAlignment.Center
+
+		bottomText = Instance.new("TextLabel")
+		bottomText.Parent = frame
+		bottomText.Size = UDim2.new(1,0,0.45,0)
+		bottomText.Position = UDim2.new(0,0,0.45,0)
+		bottomText.BackgroundTransparency = 1
+		bottomText.Text = "GameMode"
+		bottomText.TextColor3 = Color3.fromRGB(255,255,255)
+		bottomText.Font = Enum.Font.SourceSans
+		bottomText.TextSize = 18
+		bottomText.TextXAlignment = Enum.TextXAlignment.Center
+
+		local gamemodeValue = game:GetService("ReplicatedStorage")
+			:WaitForChild("StringConfig")
+			:WaitForChild("CurrentGamemode")
+
+		task.spawn(function()
+			while running do
+				bottomText.Text = tostring(gamemodeValue.Value)
+				task.wait(0.5)
+			end
+		end)
+
+	else
+		running = false
+
+		if screenGui then
+			screenGui:Destroy()
+			screenGui = nil
+		end
+	end
+
+end)
+
 -------------------------------------------------
 -- SPEED SECTION
 -------------------------------------------------
