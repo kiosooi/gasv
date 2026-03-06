@@ -1,5 +1,5 @@
 -- CHANGE THIS VALUE MANUALLY
-local STAMINA_VALUE = 235
+local STAMINA_VALUE = 450
 local UI_TITLE = "Triple chicken nuggets with extra sauce very good trust"
 
 -- Load Kavo UI
