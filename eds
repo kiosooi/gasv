@@ -249,3 +249,8 @@ UIS.InputChanged:Connect(function(input)
         )
     end
 end)
+task.wait()
+local player = game:GetService("Players").LocalPlayer
+local status = player.PlayerGui.MainGui.Status
+
+status.Position = UDim2.new(0, 0, 0, 25)
